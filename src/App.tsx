@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   Github,
   Linkedin,
   Mail,
-  ExternalLink,
   Cloud,
   Code,
   Brain,
@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import profileImg from "./assets/img/profile.jpg";
 import logoImg from "./assets/img/logo.png";
+import { PortfolioView } from "./components/PortfolioView";
+import { ProjectDetailView } from "./components/ProjectDetailView";
+import { projects } from "./data/portfolioData";
 
 const SocialLink = ({
   href,
@@ -73,7 +76,65 @@ const SkillCard = ({
   </motion.div>
 );
 
+type RouteState =
+  | { view: "home" }
+  | { view: "portfolio" }
+  | { view: "project"; slug: string };
+
+function parseHashRoute(): RouteState {
+  const hash = window.location.hash.replace(/^#/, "");
+  if (hash.startsWith("/portfolio/")) {
+    const slug = hash.slice("/portfolio/".length);
+    if (slug && projects.some((p) => p.slug === slug)) {
+      return { view: "project", slug };
+    }
+    return { view: "portfolio" };
+  }
+  if (hash === "/portfolio") {
+    return { view: "portfolio" };
+  }
+  return { view: "home" };
+}
+
 export default function App() {
+  const [route, setRoute] = useState<RouteState>(() => parseHashRoute());
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      setRoute(parseHashRoute());
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  const navigate = (hashPath: string) => {
+    window.location.hash = hashPath;
+    setRoute(parseHashRoute());
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  if (route.view === "portfolio") {
+    return (
+      <PortfolioView
+        onBackHome={() => navigate("/")}
+        onSelectProject={(slug) => navigate(`/portfolio/${slug}`)}
+      />
+    );
+  }
+
+  if (route.view === "project") {
+    const project = projects.find((p) => p.slug === route.slug);
+    if (project) {
+      return (
+        <ProjectDetailView
+          project={project}
+          onBackToPortfolio={() => navigate("/portfolio")}
+        />
+      );
+    }
+  }
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -108,12 +169,14 @@ export default function App() {
             />
           </div>
           <a
-            href="https://porto.firmansyahdev.my.id"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="#/portfolio"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate("/portfolio");
+            }}
             className="text-xs font-semibold tracking-[0.2em] uppercase text-white/60 hover:text-accent transition-colors flex items-center gap-1.5"
           >
-            Portofolio Lengkap <ExternalLink size={13} />
+            Portofolio Lengkap <ChevronRight size={14} />
           </a>
         </header>
 
@@ -261,15 +324,17 @@ export default function App() {
               Siap melihat karya saya?
             </h2>
             <motion.a
-              href="https://porto.firmansyahdev.my.id"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="#/portfolio"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate("/portfolio");
+              }}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.98 }}
               className="inline-flex items-center gap-2 px-8 py-4 bg-white text-black font-bold rounded-full hover:bg-accent hover:text-black transition-colors duration-300 relative z-10"
             >
               LIHAT PROYEK SAYA
-              <ExternalLink size={18} />
+              <ChevronRight size={18} />
             </motion.a>
           </div>
         </motion.section>
